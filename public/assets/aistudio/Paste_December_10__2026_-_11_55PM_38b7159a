@@ -1,0 +1,226 @@
+Build Prompt: StudentConnect — Coordinated Student Well-being Support
+Build a polished full-stack prototype called “StudentConnect: One Student. One Support Journey. Every Team Working Together.” It is a student well-being support and coordination platform, not a scholarship, hall-ticket, fee-clearance, or general college-complaint portal.
+1. Technology stack and implementation constraints
+- Frontend: React (Vite), React Router, Axios, Recharts, plain CSS or Tailwind.
+- Backend: Node.js + Express, Mongoose, JWT authentication, bcrypt, node-cron, cors, dotenv.
+- Database: MongoDB.
+- No AI, NLP, or external APIs. All categorisation and routing must use transparent, explainable rules (if/else, switch statements, keyword arrays, and lookup tables) in a well-commented rules/ folder. Never describe keyword matching as AI.
+- Build a working end-to-end prototype. Do not create buttons or screens that are merely decorative; every primary action must work.
+2. Core idea
+A student may be dealing with more than one well-being challenge, and different support teams may need to work together. StudentConnect creates one confidential support case with relevant linked tasks, one accountable case owner, clear task dependencies, and a single student-facing progress journey. The student should not have to identify and coordinate every office alone.
+
+The five primary well-being areas are:
+1. Financial well-being — financial stress, difficulty affording fees or essentials, lack of access to learning resources, emergency financial assistance, or money-related worries.
+2. Mental and emotional well-being — stress, anxiety, loneliness, burnout, low mood, emotional distress, or difficulty coping with pressure.
+3. Physical well-being — illness, injury, sleep difficulties, nutrition, access to healthcare, or other physical-health support needs.
+4. Academic well-being — academic pressure, learning difficulties, attendance challenges, lack of motivation, workload concerns, or difficulty balancing studies.
+5. Social and personal well-being — bullying, harassment, discrimination, relationship or family difficulties, isolation, adjustment issues, or problems feeling safe and included.
+A student can select more than one area. A concern that does not fit clearly must go to Needs Review, not be forced into an incorrect category. A human case owner confirms sensitive or ambiguous routing.
+
+Important safety principle: this is a support coordination tool, not a diagnostic or counselling replacement. It must never diagnose a mental-health condition, judge whether a student's experience is genuine, penalise students for asking for help, or make access to support depend on points, scores, popularity, or past behaviour.
+3. UI — follow the attached screenshot
+Reproduce the reference screenshot's soft neumorphic look:
+- Light grey page background (#ebebec); slightly lighter cards; 20–24px rounded corners; subtle dual shadows (light top-left, darker bottom-right).
+- Left sidebar: beige-sage (#dcdccb) rounded panel. Dark green (#2f5240) profile card with avatar, name, role. Favorites/Recently tabs, Dashboards and Pages groups, collapsible icon items, active item as a soft pill, round sage collapse button.
+- Top bar: Dashboard and Settings links, pill search, dark-mode/history/notification/layout/apps icon buttons. Include a demo-only role switcher.
+- Page heading “Overview”, date-range dropdown, segmented tabs: Overview, Well-being Insights, Support Activity, Notifications.
+- Four summary cards, for example: Active Support Cases, Students Supported, Tasks Completed, Cases Needing Attention. Use realistic demo values and small sparklines.
+- Charts: well-being requests over time, support activity by category, case status donut, and a department/team workload chart. Do not expose individual students' sensitive details in aggregate charts.
+- Right panel with Notifications, Activities timeline, and Support Contacts. Use fictional demo contacts.
+- Clean sans-serif typography, generous spacing, consistent icons, responsive layout. Sidebar and right panel collapse on smaller screens.
+- Use calm, reassuring language and accessible contrast. Avoid alarming red styling except for genuine urgent safety alerts. Do not make the interface look like a punitive ticketing system.
+4. Roles and demo login
+Seed demo accounts for:
+1. Student: Ravi
+2. Student: Meena
+3. Financial Support staff
+4. Counselling / Well-being staff
+5. Health Services staff
+6. Academic Support staff
+7. Student Life / Safeguarding staff
+8. Case Owner / Well-being Coordinator
+9. Admin
+Roles: student | staff | owner | admin. Staff also have a department/team field. Sidebar and pages must change by role. Use JWT authentication and bcrypt password hashing. Add quick role switching only when DEMO_MODE=true; clearly label it as a presentation feature. Use fictional data only.
+5. Data models (Mongoose)
+- User: name, email, passwordHash, role, department, active, createdAt.
+- Case: caseId, student, description, categories[], matchedKeywords[], studentSelectedCategories[], detectedCategories[], answers, consentToShare, urgencyChoice, status (Open | In Progress | Blocked | Waiting for Student | Referred | Resolved | Closed), owner, assignedTeams[], blockerTask, isCrisis, safetyFlag, routingExplanation, createdAt, updatedAt, resolvedAt.
+- Task: case, department, title, order, dependsOn, status (Locked | Pending | In Progress | Waiting for Student | Done | Referred | Cancelled), assignedTo, dueAt, startedAt, completedAt, isOverdue, escalated, notes, studentRequest, slaPausedAt, visibility (StudentVisible | Internal).
+- CaseTemplate: key, label, categories[], keywords[], followUpQuestions[], tasks[{department, title, order, dependsOnOrder, slaMinutes, visibility}].
+- Notification: user, message, type, read, createdAt.
+- Activity: case, message, actor, visibility, createdAt. Internal notes must never appear in the student timeline.
+- SupportResource: title, category, description, contactLabel, contactValue, availabilityText, active. Use clearly marked placeholders for institution-specific phone numbers and services; do not invent real crisis contact details.
+- ConsentRecord: case, student, sharedWithTeams[], purpose, createdAt, revokedAt.
+Remove the old ExamSchedule, HonorEvent, Appeal, honor points, overstatement counters, deadline verification, and student ranking models. They do not belong in a student well-being support system.
+6. Student request flow
+Step A — Tell us what is happening
+- A welcoming free-text field: “What would you like support with?”
+- Category cards/chips for the five well-being areas listed above. Allow multiple selections and “I’m not sure”.
+- Show a discreet “Suggested support area” explanation based on matched keywords. Let the student correct it.
+- Include “I need urgent help now” persistently on every student page.
+- Make it clear that the student can share only what they feel comfortable sharing. Do not require a detailed personal or medical history.
+Step B — A few optional, relevant questions
+Ask only questions needed to route support. Use one question per step, allow “Prefer not to say”, and allow the student to skip non-essential questions. Do not ask for diagnoses, trauma details, or unnecessary sensitive information.
+
+Always ask:
+- “What kind of support would help you most?” Options: Talk to someone; Practical support; Financial guidance; Health support; Academic guidance; I’m not sure.
+- “How soon would you like someone to contact you?” Options: As soon as possible; Within a few days; No rush; Not sure.
+- “Is there anything you want the support team to know about contacting you safely?” Optional, private.
+Ask category-specific optional questions:
+- Financial: “What is the main concern?” Options: Fees or payments; Food/essentials; Learning resources; Emergency financial difficulty; Other. Ask whether the student wants financial support staff to contact them.
+- Mental/emotional: “What kind of support feels right?” Options: Speak privately with a counsellor; Talk to a trusted support person; Help managing study stress; I’m not sure. Do not ask the student to describe symptoms or disclose a diagnosis.
+- Physical: “What support are you looking for?” Options: Health-service contact; Help accessing care; Accessibility or accommodation support; Other. Do not request medical records in the prototype.
+- Academic: “What is affecting your studies?” Options: Workload or pressure; Learning support; Attendance or participation; Motivation; Balancing responsibilities; Other.
+- Social/personal: “What support would feel safest?” Options: Speak to a support person; Help with bullying/harassment; Help with belonging or isolation; Personal or family support; Prefer to discuss privately.
+Before submission, show a private summary of the selected areas, chosen support, and which teams may receive the relevant information. Ask for consent before sharing details with each additional team. Provide a clear “Why was this routed here?” explanation and allow the student to correct the category.
+7. Transparent rules engine (server/rules/)
+7.1 Category detection (categoryRules.js)
+Use lowercase keyword matching and explicit student-selected categories. Example keyword groups:
+- financial_wellbeing: ["cannot afford", "money problem", "financial stress", "fee difficulty", "food support", "financial help", "payment difficulty"]
+- mental_emotional_wellbeing: ["stressed", "anxious", "lonely", "overwhelmed", "burnout", "feeling low", "emotional support", "panic"]
+- physical_wellbeing: ["ill", "sick", "injury", "health support", "sleep problem", "medical help", "physical health"]
+- academic_wellbeing: ["study pressure", "academic stress", "coursework", "learning difficulty", "can't concentrate", "attendance", "motivation"]
+- social_personal_wellbeing: ["bullying", "harassment", "isolated", "lonely on campus", "relationship problem", "family problem", "discrimination", "unsafe"]
+Match the strongest category, but allow multiple student-selected categories. If confidence is ambiguous, conflicting, or no keywords match, set Needs Review and route to the Well-being Coordinator. Keyword matching is only a routing suggestion; it must never be treated as a diagnosis or proof of a student's condition. Store matched keywords for staff explanation, but do not expose sensitive keyword matches to other students or unrelated staff.
+7.2 Support task templates and coordinated routing
+Create editable templates in the database. Example workflows:
+- Financial well-being: Financial Support reviews the request and available support options. If the student also requests academic support, Academic Support receives a separate consent-based task. If a health or counselling referral is requested, create a separate task only with the student's consent.
+- Mental and emotional well-being: Well-being Coordinator reviews the request and offers a private contact from Counselling/Well-being staff. If the student requests practical or academic support too, create only the relevant additional tasks after consent. Do not place counselling details in general staff task descriptions.
+- Physical well-being: Health Services or the designated student support contact offers appropriate next steps. Accessibility/accommodation support may be added only if relevant and consented to.
+- Academic well-being: Academic Support reviews the concern and offers study guidance, tutoring, workload discussion, or an appropriate academic contact. A counselling referral is optional and consent-based.
+- Social and personal well-being: Student Life/Safeguarding or a trained designated support person reviews the request privately. Share details only with the specific people needed to respond safely.
+A single case may contain multiple tasks when several teams genuinely need to act. Use dependencies only when one action must happen before another; otherwise tasks may proceed in parallel. Do not force every case through every department. Tasks with dependencies begin as Locked; when the prerequisite is completed, unlock the next task and notify the assigned team.
+7.3 Case owner assignment
+Assign one Well-being Coordinator as the accountable case owner. Choose the available coordinator with the fewest active cases, except that urgent safety cases go to the designated on-duty safety contact. The case owner coordinates progress but should not automatically gain access to every sensitive counselling or health detail. Apply least-privilege access.
+7.4 Urgent support and crisis lane — safety first
+- Keep an always-visible “I need urgent help now” action.
+- If the student selects it, or the message contains clear immediate-danger phrases (for example, direct self-harm intent, immediate threat, abuse in progress, or feeling unsafe right now), immediately show a calm, prominent safety panel. Do not make the student complete the normal form or wait for a score.
+- The panel must show institution-configured emergency contact details and a “Contact a human support person now” action. Use conspicuous placeholders until the institution supplies verified local contacts; never invent phone numbers or imply that a placeholder is operational.
+- Create a restricted safetyFlag case and notify the designated on-duty safeguarding/well-being contact according to the configured demo workflow. Do not broadcast the case to all staff.
+- Explain that the prototype is not an emergency service and that if someone is in immediate danger they should contact local emergency services or a trusted person nearby. Display institution-approved wording and verified contacts once provided.
+- Do not show priority scores, rankings, honor points, or countdowns in the crisis flow. Do not rely on keyword detection alone: provide a visible human-contact route to every student, and route ambiguous safety concerns to a trained human for review.
+- Do not create automated counselling or treatment recommendations. The system only facilitates contact with qualified people.
+7.5 Urgency handling (not student ranking)
+Use the student's requested contact timeframe to help staff plan follow-up, not to rank a student's worthiness or determine whether their concern is valid. A human support professional may update the follow-up plan. Immediate safety concerns bypass ordinary SLAs. Never downgrade or dismiss a concern because it cannot be verified, because the student skipped a question, or because the wording did not match keywords.
+7.6 Privacy, consent, and visibility rules
+- The student can see their own case, student-visible task statuses, messages intended for them, and their unified timeline.
+- Each team sees only the task and minimum context needed for its responsibility. Counselling/health notes are restricted to authorised professionals and must not appear in general dashboards, analytics, notifications, or unrelated task descriptions.
+- Ask explicit consent before sharing non-essential personal details with another team. Record who can see what, why, and when consent was given or withdrawn.
+- Allow the student to request a private conversation rather than entering details in the form.
+- Use fictional seed data. Do not store medical diagnoses, detailed therapy notes, or unnecessary sensitive narratives in this prototype.
+- Admin analytics must be aggregate and de-identified. Do not show names or identifiable personal stories in charts.
+- Provide a clear privacy notice and a way to request human help or correction of case information.
+7.7 Dependency-aware escalation (escalationRules.js)
+- Each task has dueAt = unlock time + slaMinutes. Use short demo SLAs in DEMO_MODE.
+- A node-cron job checks pending/in-progress tasks every 30 seconds.
+- If a task is overdue and blocks another task, mark it as the blockerTask, set the case to Blocked, and notify only the responsible team lead and case owner. Notify the student with a neutral progress update that does not disclose internal staff notes.
+- If an overdue task does not block another task, notify its assigned team and owner without escalating every team.
+- Only escalate the task that is actually blocking progress. Safety cases follow the immediate human-contact process, not ordinary SLA escalation.
+- Provide an Owner/Admin-only “Simulate delay” action for the demo.
+7.8 Student communication loop
+Staff can select “Request information” and send a clear, respectful message. The task becomes Waiting for Student; its SLA pauses. When the student replies, the SLA resumes. The student can also choose “I would prefer to discuss this privately” instead of typing sensitive details. All student-facing messages must be supportive, non-judgmental, and free of internal notes.
+7.9 Task outcomes and status roll-up
+Staff actions: Start, Complete, Request information, Refer to another authorised team, and Add internal note (restricted). A referral must preserve the single case and explain the next step to the student. Never penalise a student for selecting the wrong category, changing their mind, declining to answer, withdrawing consent, or asking for help.
+
+Case status:
+- Resolved when all required tasks are completed or appropriately referred and confirmed.
+- Blocked when a required dependency is overdue and preventing progress.
+- Waiting for Student when the next action genuinely requires a student response.
+- In Progress when at least one support task is active.
+- Open before work begins.
+- Referred when the student has been connected to an external/institutional service and the next step is clearly communicated.
+Do not automatically mark a sensitive well-being case resolved just because a task was completed. The student should be able to confirm whether the requested connection/support step occurred, or ask for further help.
+8. Pages by role
+Student
+- Dashboard: Active Support Cases, Tasks Completed, Waiting for My Reply, and Support Contacts. Show a simple timeline and notifications without exposing private notes.
+- New Support Request: category selection, free-text description, optional questions, privacy/consent summary, and urgent-help action.
+- Case Detail: unified progress timeline; student-visible tasks and responsible team names; expected next step; messages and reply box; consent controls; “Why was this routed here?” explanation; request a private conversation; ask for more help or reopen the case.
+- Support Resources: institution-configured contacts and opening hours, with placeholders clearly marked in demo mode.
+Support staff
+- My Tasks: Pending / In Progress / Waiting / Done. Show only minimum necessary case context, consent scope, due time, and task actions. Sensitive teams see only their authorised details.
+- Task Detail: start, complete, request information, refer, or add restricted internal note. No access to unrelated health/counselling information.
+Well-being Coordinator / Case Owner
+- Coordinator Dashboard: active cases, cases needing attention, overdue blocking tasks, and workload distribution. Show category-level aggregate information and restricted case summaries according to permissions.
+- Case Workspace: linked task dependency view, task owner, progress, consent scope, routing explanation, and manual reassignment. Safety cases are clearly flagged and restricted to authorised staff.
+- Needs Review: ambiguous requests awaiting human categorisation.
+Admin
+- Templates manager (categories, keywords, optional questions, teams, tasks, dependencies, SLAs), staff/team management, institution contact/resource configuration, role permissions, privacy settings, and aggregate reports.
+- Reports: requests by well-being area, average time to first human response, average time to complete support connection, cases waiting for student response, overdue blocking tasks, referrals, and student-confirmed support connections. Use aggregate/de-identified data only.
+9. Shared components
+Sidebar, TopBar, StatCard, LineChartCard, BarChartCard, DonutCard, NotificationPanel, ActivityFeed, ContactList, StudentTimeline, TaskCard, StatusBadge, UrgentHelpPanel, QuestionStepper, PrivacyConsentPanel, DependencyView, CoordinatorQueue, SupportResourceCard, TemplateEditor.
+10. REST API (/api, JWT protected, role checked)
+- POST /auth/login, GET /auth/me
+- POST /cases/preview — return suggested categories, matched keywords, routing explanation, and relevant optional questions.
+- POST /cases — create case, apply routing rules, create consent-appropriate tasks, assign owner, create notifications and activity.
+- GET /cases, GET /cases/:id, PATCH /cases/:id/categories, PATCH /cases/:id/consent
+- GET /tasks/mine; PATCH /tasks/:id/start, /complete, /request-info, /reply, /refer, /internal-note; POST /tasks/:id/simulate-delay
+- GET /coordinator/queue — owner/admin only, permission-filtered.
+- GET /notifications, PATCH /notifications/:id/read, GET /activities?case=
+- GET/POST/PUT /templates
+- GET/POST/PUT /resources
+- GET /reports/summary, GET /reports/charts
+- Frontend polls notifications every 10 seconds; WebSockets are not required.
+11. Project structure
+/server
+  index.js
+  config/
+  models/
+  routes/
+  controllers/
+  middleware/
+  rules/
+    categoryRules.js
+    routingRules.js
+    urgencyRules.js
+    crisisRules.js
+    privacyRules.js
+    escalationRules.js
+    statusRules.js
+  jobs/slaChecker.js
+  seed.js
+  .env.example
+/client
+  src/components/
+  src/pages/
+  src/context/ (auth, theme)
+  src/api/
+  src/styles/
+12. Seed data (npm run seed)
+- Create the demo users and support teams listed above.
+- Create five editable well-being templates, one for each primary area, plus a “Needs Review” route.
+- Seed approximately 15 fictional, de-identified resolved cases across several months for charts.
+- Seed a few open cases: one financial support request with two teams working in parallel, one academic support request, one case waiting for the student's reply, one overdue task blocking a follow-up, and one restricted urgent-safety demo case. Clearly label all data as fictional.
+- Add placeholder support resources such as “Campus Counselling Contact — configure institution number” and “Campus Emergency Contact — configure verified number”. Do not use invented phone numbers.
+13. End-to-end demo flow
+A. Multi-team financial well-being support
+1. Log in as Ravi and submit: “I am under financial pressure and it is affecting my ability to focus on my studies.”
+2. Select Financial well-being and Academic well-being; choose practical financial guidance and academic support.
+3. Show the privacy/consent summary. Ravi consents to sharing the relevant information with Financial Support and Academic Support.
+4. Create one case with two linked tasks that can proceed in parallel because neither depends on the other.
+5. Financial Support starts its task and offers a support appointment/resource. Academic Support offers a study-support contact.
+6. Simulate a delay on one task. Escalate only that task to the responsible team lead and case owner; show the student a neutral progress update.
+7. Complete both tasks. Ravi confirms that the support connections were made. Resolve the case and update the unified timeline.
+B. Mental and emotional well-being — privacy-first flow
+1. Log in as Meena and submit: “I have been feeling overwhelmed and would like someone to talk to.”
+2. Select Mental and emotional well-being and choose “Speak privately with a counsellor”.
+3. Show that the counselling task is restricted to authorised well-being staff. Do not expose personal details in general staff dashboards or analytics.
+4. The authorised staff member sends a private contact offer. Meena can accept, decline, or ask to be contacted in a different way.
+5. Show that the case owner sees task status only, not private counselling notes.
+C. Urgent safety support flow
+1. From any student page, select “I need urgent help now” or use a clearly fictional demo phrase indicating immediate danger.
+2. Show the urgent-help panel immediately, without normal questions, scores, or waiting queues.
+3. Show institution-configured emergency contact placeholders and the human support contact action. Create a restricted safety case and notify only the designated on-duty contact.
+4. Do not simulate counselling, diagnosis, or automated risk assessment. The demo should show a handoff to a qualified human.
+D. New support scenario without code changes
+1. As Admin, add a template such as “New student adjustment support” with category, keywords, optional questions, team, and tasks.
+2. Submit a matching fictional student request and demonstrate that the template routes it without changing application code.
+14. Quality, safety, and delivery requirements
+- Clean, readable, heavily commented code, especially in rules/, so the team can explain every routing decision to judges.
+- Input validation, role-based route protection, password hashing, secure environment variables, and no secrets in source code.
+- Enforce consent and least-privilege access on the backend, not only by hiding frontend components.
+- Keep private counselling/health details out of logs, analytics, notifications, and general activity feeds.
+- Provide a privacy notice, accessible interface, supportive copy, loading states, empty states, and error handling.
+- Do not use student scores, reward points, credibility ratings, or penalties. Do not rank students against one another.
+- Do not claim that the prototype provides clinical care, diagnoses, emergency response, or guaranteed confidentiality beyond the actual implementation.
+- README with install, environment setup, seed, and run instructions.
+- DEMO_MODE enables short SLAs, role switching, fictional seed data, and simulate-delay controls.
+- Clearly separate implemented prototype behaviour from future integrations or institution-specific services that still need configuration.

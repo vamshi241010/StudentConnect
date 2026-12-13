@@ -1,0 +1,6 @@
+{
+  "name": "StudentConnect: Student Well-being Support, Coordinated",
+  "description": "Coordinated student well-being support prototype with multi-department task dependencies, checked urgency triage, consent passport, crisis lane, and dependency-aware escalation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

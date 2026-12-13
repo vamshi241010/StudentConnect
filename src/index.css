@@ -1,0 +1,135 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --sc-bg: #ebebec;
+    --sc-surface: #f4f4f5;
+    --sc-sidebar: #dcdccb;
+    --sc-forest: #2f5240;
+    --sc-sage: #8da88e;
+    --sc-text: #1c2220;
+    --sc-muted: #646b68;
+  }
+
+  .dark {
+    --sc-bg: #181a1e;
+    --sc-surface: #212429;
+    --sc-sidebar: #252924;
+    --sc-forest: #2f5240;
+    --sc-sage: #6c8a6e;
+    --sc-text: #eef1ef;
+    --sc-muted: #9aa39f;
+  }
+
+  body {
+    background-color: var(--sc-bg);
+    color: var(--sc-text);
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  .font-mono-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Soft Neumorphic Surfaces */
+.neu-card {
+  background: #f3f3f4;
+  border-radius: 22px;
+  box-shadow:
+    -6px -6px 14px rgba(255, 255, 255, 0.85),
+    6px 6px 14px rgba(174, 174, 192, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+.dark .neu-card {
+  background: #212429;
+  box-shadow:
+    -5px -5px 12px rgba(255, 255, 255, 0.035),
+    7px 7px 16px rgba(0, 0, 0, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.neu-inset {
+  background: #e4e4e6;
+  box-shadow:
+    inset 3px 3px 6px rgba(168, 168, 184, 0.36),
+    inset -3px -3px 6px rgba(255, 255, 255, 0.82);
+}
+
+.dark .neu-inset {
+  background: #181a1e;
+  box-shadow:
+    inset 3px 3px 7px rgba(0, 0, 0, 0.55),
+    inset -2px -2px 6px rgba(255, 255, 255, 0.04);
+}
+
+.neu-btn {
+  background: #f3f3f4;
+  box-shadow:
+    -3px -3px 8px rgba(255, 255, 255, 0.85),
+    3px 3px 8px rgba(174, 174, 192, 0.35);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.neu-btn:active {
+  box-shadow:
+    inset 2px 2px 5px rgba(174, 174, 192, 0.4),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.8);
+}
+
+.dark .neu-btn {
+  background: #262a30;
+  box-shadow:
+    -3px -3px 7px rgba(255, 255, 255, 0.04),
+    3px 3px 8px rgba(0, 0, 0, 0.48);
+}
+
+.neu-sidebar {
+  background: #dcdccb;
+  border-radius: 24px;
+  box-shadow:
+    -6px -6px 14px rgba(255, 255, 255, 0.65),
+    6px 6px 16px rgba(155, 155, 145, 0.35);
+}
+
+.dark .neu-sidebar {
+  background: #252a23;
+  box-shadow:
+    -5px -5px 12px rgba(255, 255, 255, 0.03),
+    7px 7px 18px rgba(0, 0, 0, 0.55);
+}
+
+.glass-right-panel {
+  background: rgba(244, 244, 245, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    -6px 0 24px rgba(150, 154, 165, 0.16),
+    inset 1px 0 0 rgba(255, 255, 255, 0.7);
+}
+
+.dark .glass-right-panel {
+  background: rgba(30, 33, 39, 0.84);
+  box-shadow:
+    -6px 0 24px rgba(0, 0, 0, 0.45),
+    inset 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 125, 122, 0.28);
+  border-radius: 999px;
+}

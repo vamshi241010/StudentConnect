@@ -1,0 +1,311 @@
+Build a full-stack prototype called "StudentConnect: Student Well-being Support, Coordinated".
+
+=====================================================
+1. STACK
+=====================================================
+- Frontend: React (Vite), React Router, Axios, Recharts, plain CSS or Tailwind.
+- Backend: Node.js + Express, Mongoose, JWT auth, bcrypt, node-cron, cors, dotenv.
+- Database: MongoDB.
+- STRICTLY NO AI, NO NLP, NO external APIs. All "smart" behavior must be plain conditional statements (if/else, switch, keyword arrays, lookup tables, simple arithmetic) kept in a readable rules/ folder, because the logic will be explained live to judges.
+- This is a prototype with sample data. It is not a clinical or diagnostic tool. Show a small footer note: "Prototype with sample data. Not a medical service. In an emergency, contact the campus emergency number."
+
+=====================================================
+2. CORE IDEA
+=====================================================
+Students' well-being problems rarely belong to one office. A student who is overwhelmed may need counseling, an academic accommodation and a wellness follow-up. A student who falls ill may need the campus clinic, hostel support and attendance leniency. Today the student has to explain their situation to each office and chase each one.
+
+StudentConnect turns ONE student well-being concern into ONE case with multiple department tasks, dependencies, a single accountable owner (the Student Well-being Coordinator), and escalation aimed at the task that is actually blocking help. Priority is based on CHECKED urgency, not only what the student claims. Anyone in real danger bypasses every rule and sees help immediately. The student tells their story once, controls who sees what, and sees one progress timeline.
+
+=====================================================
+3. UI: FOLLOW THE ATTACHED SCREENSHOT AS THE TEMPLATE
+=====================================================
+Reproduce its look: soft neumorphic style.
+- Page background light gray (#ebebec); cards slightly lighter, radius 20-24px, soft dual shadows (light top-left, dark bottom-right).
+- Left sidebar: beige-sage (#dcdccb) rounded panel. Top: dark green (#2f5240) profile card with avatar, name and role. Below: "Favorites / Recently" tabs, "Dashboards" group, "Pages" group, collapsible items with icons, active item as a soft pill, round sage-green collapse button on the sidebar edge.
+- Top bar: "Dashboard" and "Settings" links, pill search input, icon buttons (dark mode, history, notification bell with unread count, layout, apps).
+- Page title "Overview" with a "Today" dropdown at right, then a segmented tab control (Overview, Analytics, Reports, Notifications).
+- Row of 4 stat cards: title, big number, percent change (green up, red down, orange neutral), small sparkline.
+- Large line chart card (this period vs last period, dashed purple line for last period) with small tabs above.
+- List card with colored multi-segment bars (red, orange, yellow, green), like "Traffic by Website".
+- Colorful rounded bar chart card and a donut chart card with legend and percentages.
+- Right panel (fixed, glass/blurred look) with Notifications, Activities (vertical connecting line) and Contacts (avatars + names).
+- Clean sans-serif, same spacing and icon style. Dark mode toggle. Fully responsive: sidebar and right panel collapse on small screens.
+- TONE: the student-facing screens must feel calm, warm and gentle. Use soft wording, avoid alarming colors except inside the crisis and emergency components, and never show scores, ranks or wait pressure to a student in the crisis lane.
+
+=====================================================
+4. ROLES AND LOGIN
+=====================================================
+Login page (email + password) with quick-fill demo buttons. Seed accounts:
+1. Student: Ravi
+2. Student: Meena
+3. Counseling Centre staff
+4. Campus Health staff
+5. Residence Life staff
+6. Student Affairs staff
+7. Academic Advising staff
+8. Wellness Coaching staff
+9. Security staff
+10. Case Owner (Student Well-being Coordinator)
+11. Admin
+Sidebar and pages change by role. JWT in localStorage. Add a "Switch role" dropdown in the top bar, visible only when DEMO_MODE=true, so presenters can switch accounts without logging out.
+
+=====================================================
+5. DATA MODELS (Mongoose)
+=====================================================
+- User: name, email, passwordHash, role (student | staff | owner | admin), department (for staff), trustPoints (default 0).
+- Case: caseId (e.g., SC-1001), student, description, category, matchedKeywords[], area (the section the student chose), selfDeclaredUrgency (1-4), screeningAnswers (object), screeningLevel (1-4), timeCriticalDate (optional), safeTonight (boolean or null), triageStatus (Unreviewed | Confirmed | Raised | Lowered | Could Not Reach), verifiedUrgencyLevel (1-4, null until reviewed), emergencyFlag, isCrisis, sharing (object mapping each department to true/false for sharing the student's full story), priorityScore, priorityLabel, rankReason (plain-text), status (Open | In Progress | Blocked | Waiting for Student | Resolved), owner, blockerTask, createdAt, resolvedAt.
+- Task: case, department, title, order, dependsOn (task id or null), status (Locked | Pending | In Progress | Waiting for Student | Done | Rejected), assignedTo, dueAt, startedAt, completedAt, isOverdue, escalated, notes, studentRequest, slaPausedAt, isTriageTask (boolean).
+- CaseTemplate: key, label, keywords[], followUpQuestions[], bridgeResources[], tasks[{department, title, order, dependsOnOrder, slaMinutes, isTriageTask}].
+- Resource: title, type (Drop-in group | Self-help guide | Checklist | Contact), description, categoryKeys[], link (placeholder).
+- CheckIn: case, student, rating (1-5), note, createdAt.
+- Notification: user, message, type, read, createdAt.
+- Activity: case, message, actor, createdAt (feeds the Activities panel and student timeline).
+- TrustEvent: user, case, change (only 0 or positive), reason, createdAt.
+- Appeal: user, trustEvent, reason, status (Pending | Approved | Rejected). Appeals exist so students can question any urgency change or trust record, and a human reviews them.
+
+=====================================================
+6. STUDENT SUBMISSION FLOW (THREE STEPS)
+=====================================================
+STEP A: "Tell us what's going on"
+- Free-text box, category chips (Stress / Anxiety / Low mood, Health, Housing / Food / Basic needs, Safety / Harassment, Something else), and a live "What we're hearing" panel showing matched keywords (client-side keyword check as the student types).
+- A persistent "I need help right now" button on every page.
+- Gentle line: "You don't need to know which office helps. Tell us once and we'll take it from here."
+
+STEP B: "A few quick questions" (stepper, one question card at a time). The case is created only after this step. Questions are chosen by plain conditionals.
+
+ALWAYS ASK:
+- Q1. "How urgent does this feel?" Options: It can wait (1) / This week (2) / In a day or two (3) / Today (4). Save as selfDeclaredUrgency.
+- Q2. "Which area is this mostly about?" Options: Emotional well-being, Physical health, Housing / food / basic needs, Safety / harassment, Other. Pre-select the detected area; the student can change it.
+- Q3. "Are you safe right now?" Options: Yes / Not sure / No. IF "No" THEN trigger the crisis lane immediately.
+- Q4. "Is something time-critical coming up (exam, appointment, deadline)?" Optional date picker. Save as timeCriticalDate.
+
+IF area = emotional well-being ALSO ASK:
+- "How long has this been going on?" (Less than a week / 1-2 weeks / More than 2 weeks)
+- "Is it affecting you?" Multi-select: Sleep, Eating, Studies, Relationships.
+- "Would you prefer to talk to someone: in person, by call, or by chat?"
+
+IF area = physical health ALSO ASK:
+- "What best describes it?" (Fever or infection, Injury, Ongoing condition, Medication needed, Other)
+- "Do you need to see a doctor today?" (Yes / No). 
+- "Does it involve any of these?" Multi-select: Chest pain, Trouble breathing, Fainting, Severe bleeding, None.
+
+IF area = housing / food / basic needs ALSO ASK:
+- "Do you have a safe place to sleep tonight?" (Yes / No / Not sure). 
+- "Have you had enough to eat today?" (Yes / No).
+- "What is the issue?" (Room problem, Roommate conflict, No accommodation, Food access, Other)
+
+IF area = safety / harassment ALSO ASK:
+- "Is the person involved on campus?" (Yes / No / Not sure)
+- "Has this happened more than once?" (Yes / No)
+- "Do you want this handled confidentially?" (Yes / No)
+
+STEP C: "You are in control" (consent passport)
+- Show the plain-language summary of what will be shared.
+- A list of the departments the case will involve, each with a toggle: "Share my full story with this office" (default on only for the first office; others default to "Share only what you need"). Explain: "Offices you don't share with see only the task they need to do."
+- A "Why was my request routed here?" card (area, matched keywords, dropdown to correct the category).
+- Confirm and submit.
+
+AFTER SUBMIT, show the "While you wait" board (see section 7.11) and the case timeline.
+
+=====================================================
+7. RULES ENGINE (rules/ folder, plain conditionals, heavily commented)
+=====================================================
+
+7.1 CATEGORY DETECTION (categoryRules.js)
+Lowercase the text and check keyword arrays with includes():
+  emotional_wellbeing: ["stress","anxious","anxiety","panic","overwhelmed","can't sleep","cannot sleep","depressed","low mood","lonely","homesick","burnout","exam pressure","crying"]
+  physical_health: ["sick","fever","injury","injured","hospital","medicine","doctor","ill","pain","infection","medical"]
+  housing_basic_needs: ["hostel","room","roommate","no place to stay","homeless","hungry","food","mess","can't afford","cannot afford","rent"]
+  safety_harassment: ["ragging","harass","bully","stalk","threat","followed","unsafe","assault"]
+- Choose the template with the most matched keywords; store matchedKeywords.
+- If the student picked a chip or area, that choice wins when keywords tie.
+- If nothing matches: category "Needs Review", assigned to the Case Owner for manual categorization.
+- If the student corrects the category before any task starts, regenerate the tasks.
+
+7.2 MULTI-DEPARTMENT TASK GENERATION (signature feature)
+Templates (stored in the database, so Admin can add scenarios with no code change). Tasks with a dependency start as "Locked". When the dependency becomes Done, set the next task to "Pending" automatically and notify that department.
+- IF emotional_wellbeing THEN create:
+    1) Counseling Centre: Initial support check-in and triage review (no dependency, isTriageTask)
+    2) Academic Advising: Review workload, deadlines and possible extensions (depends on 1)
+    3) Wellness Coaching: Plan follow-up and self-care support (depends on 1)
+- IF physical_health THEN create:
+    1) Campus Health: Assess the concern and triage review (no dependency, isTriageTask)
+    2) Residence Life: Arrange rest, meals and room support if needed (depends on 1)
+    3) Academic Advising: Handle attendance and exam leniency or medical leave (depends on 1)
+- IF housing_basic_needs THEN create:
+    1) Residence Life: Review the accommodation or food situation and triage review (no dependency, isTriageTask)
+    2) Student Affairs: Check emergency support options (depends on 1)
+    3) Counseling Centre: Well-being check-in (depends on 1)
+- IF safety_harassment THEN create:
+    1) Student Affairs: Safety review and triage review (no dependency, isTriageTask)
+    2) Security: Put protective measures in place (depends on 1)
+    3) Counseling Centre: Offer a support session (depends on 1)
+- Each task has slaMinutes (short values in DEMO_MODE).
+
+7.3 CASE OWNER ASSIGNMENT
+- IF isCrisis THEN owner = Case Owner on duty, critical.
+- ELSE assign to the Case Owner with the fewest open cases.
+- The owner is the single accountable person for the whole journey.
+
+7.4 CRISIS LANE (score-blind safety floor)
+- Trigger if ANY: the text contains one of ["suicide","kill myself","self harm","hurt myself","want to die","end my life","abuse","being abused"], OR the student answers "No" to "Are you safe right now?", OR the student presses the persistent "I need help right now" button.
+- THEN skip the remaining questions and normal flow. Show a calm, high-contrast panel with: the campus emergency number (placeholder), a national crisis line (placeholder), and a "Talk to a counselor now" button. Create a critical case (priorityScore = 1000), notify the Case Owner and Counseling Centre staff instantly, and show an on-duty counselor card.
+- Show NO scores, forms, ranks or wait times in this lane. Trust points and verification NEVER apply here.
+- After immediate contact, the normal follow-up tasks (Counseling, Advising, Residence) can be created for ongoing care.
+
+7.5 CHECKED URGENCY (the fairness feature)
+Problem: two students both say "it's urgent, I need help today". One has had panic attacks daily for three weeks, is not sleeping and has an exam tomorrow. The other has felt stressed for a day with no impact on daily life. Rank by what can be checked, not by how strongly the claim is worded.
+1. SCREENING LEVEL at submission (plain arithmetic, in urgencyRules.js). Start at 1 and add:
+   +1 if the issue has lasted more than 2 weeks
+   +1 if it affects sleep or eating
+   +1 if it affects studies
+   +1 if timeCriticalDate is within 2 days
+   Cap at 4, but screening alone can never reach level 4 (cap at 3).
+2. HARD SAFETY TRIGGERS set level 4 (Emergency) directly, because they are safety floors and not claims:
+   - safeTonight = "No" in the housing questions
+   - "Have you had enough to eat" = No AND area = housing/food
+   - Any of the severe symptoms (chest pain, trouble breathing, fainting, severe bleeding) is selected
+   - "Do you need to see a doctor today?" = Yes together with any severe symptom
+3. EFFECTIVE URGENCY BEFORE REVIEW (triageStatus = Unreviewed):
+   effective = min( max(selfDeclaredUrgency, screeningLevel), 3 ). A claim alone can never reach Emergency.
+4. TRIAGE REVIEW: the first task of every case (isTriageTask) has a "Triage review" action for the responsible staff. They choose: Confirmed / Raised (pick level) / Lowered (pick level) / Could not reach the student.
+   - Confirmed: verifiedUrgencyLevel = the unreviewed level
+   - Raised or Lowered: verifiedUrgencyLevel = the staff choice
+   - Could not reach: effective = 2 until staff retry, and notify the owner
+5. EFFECTIVE URGENCY AFTER REVIEW: verifiedUrgencyLevel.
+6. EMERGENCY HANDLING: IF effective urgency = 4 THEN emergencyFlag = true, pin the case to the top of the owner dashboard and the department queue, unlock and notify the relevant tasks immediately, shorten SLA to a few minutes, notify the Case Owner and department head.
+7. SAFETY / HARASSMENT FLOOR: for category safety_harassment, effective urgency can never be lower than 3 (High), even after staff lowering.
+8. RE-RANK AUTOMATICALLY when staff review the case: recompute level, score and queue position, update SLA, and notify the student gently: "A team member has reviewed your request. Your request is now <label> priority, and here is what happens next." IF urgency drops, explain kindly, show the new expected timeline, and point to the "While you wait" resources. Never use blaming language.
+
+7.6 PRIORITY SCORE (priorityRules.js)
+priorityScore = (effectiveUrgency * 30) + (waitingDays * 5, max 25) + trustModifier
+trustModifier = min(trustPoints / 10, 5), never negative; a capped tiebreaker only.
+Labels: >= 100 Critical, >= 70 High, >= 40 Medium, else Low.
+Queue ordering: crisis first, then emergency, then effective urgency level descending, then priorityScore, then earlier timeCriticalDate, then waiting time, then trustModifier.
+Always write rankReason in plain words, e.g. "Ranked 1st: no safe place tonight (confirmed), waiting 1 day."
+Trust modifier is ignored for crisis, safety/harassment, emergency and any case with a hard safety trigger.
+New students start at 0 and are never penalized for being new. A student whose urgency was lowered still moves up by waiting time (aging), so no one is left behind.
+
+7.7 DEPENDENCY-AWARE ESCALATION (escalationRules.js, second signature feature)
+- Each task has dueAt = unlock time + slaMinutes. Use short SLAs in DEMO_MODE.
+- A node-cron job runs every 30 seconds. For each task that is Pending or In Progress, past dueAt and NOT paused:
+    set isOverdue = true;
+    IF other tasks depend on it (directly or indirectly) THEN set it as the case's blockerTask, case status "Blocked", escalated = true, and notify the department head, the Case Owner and the student: "Your academic support is waiting on the counseling check-in, which is running late. We have escalated it."
+    ELSE only notify the Case Owner.
+- Only the blocking task is escalated, never every department.
+- Provide a "Simulate delay" button (Owner/Admin) that forces a task overdue for the demo.
+
+7.8 STUDENT INFORMATION LOOP
+- Staff "Request info from student" with a message: task becomes "Waiting for Student", slaPausedAt is set, the student is notified gently. When the student replies, SLA resumes (dueAt shifted by the paused duration). Students can reply with text or attach a document name (no real uploads needed).
+
+7.9 STAFF ACTIONS AND TRUST (trustRules.js)
+Staff buttons per task: Start, Complete, Request info, Triage review (on triage tasks), Wrong department (choose the right one; task is rerouted, student NOT penalized), Not actionable.
+- Trust points are ONLY ever added, never removed:
+    +10 when a case is resolved
+    +2 when the student completes a check-in
+    +2 when the student attends or confirms an appointment
+    0 for wrong department, lowered urgency, or not actionable
+- Show tiers (Starter 0-19, Trusted 20-49, Steady Voice 50+), not raw numbers.
+- A "Trust Profile" page shows the tier and a plain-language list of every change, a "Why does this matter?" note ("a very small boost among equally urgent cases, never more than urgency or safety"), and an Appeal button for any record or urgency change.
+- Trust can never lower anyone's access to care, and the crisis lane ignores it entirely.
+
+7.10 STATUS ROLLUP
+Resolved when all tasks are Done; Blocked when a blockerTask exists; Waiting for Student when any task waits for the student; else In Progress.
+
+7.11 WHILE-YOU-WAIT BRIDGE AND CHECK-INS (bridgeRules.js)
+- After case creation, show a "Starting today" board built from the template's bridgeResources and the Resource collection, matched by category. Examples: a drop-in group session, a short breathing guide, a "documents to gather" checklist, a hostel/mess contact card, a "how to reach the campus clinic" card. Each item has "Start now" or "Add to calendar" (placeholder).
+- Weekly check-in: a short "How are you doing?" 1-5 scale. In the demo, provide a "Run check-in now" button.
+    IF rating <= 2 OR the rating drops by 2 or more compared with the last one THEN raise effective urgency by one level (max 3 unless staff confirm), notify the Case Owner, move the student up the queue, and tell the student a person will reach out.
+    IF rating = 1 THEN offer the crisis panel.
+    IF rating >= 4 for two check-ins THEN suggest closing the case.
+- Check-ins never reduce a student's access or trust.
+
+7.12 CAPACITY STRIP (capacityRules.js)
+- For each department, estimate wait = (number of open tasks in that department) * (average minutes per task, from past completed tasks). Show "Right now" wait chips in the student's case view.
+- IF the estimated wait for the best-fit office is more than a threshold THEN suggest "Faster options that also fit" from Resource (drop-in group, peer support, self-help guide) with a one-line description of how each differs. Staff and owner see a simple heat map of queue depth by department.
+
+=====================================================
+8. PAGES
+=====================================================
+STUDENT
+- Dashboard (Overview): stat cards (My Open Cases, Tasks Completed, Waiting on Me, Avg Time to First Response), line chart of my check-in ratings over time, "Progress by Department" colored bars, case status donut, right panel with notifications and activities.
+- New Request (Step A), Follow-up Questions (Step B), Consent step (Step C), confirmation.
+- Case Detail: one unified progress timeline (check = done, dot = in progress, circle = pending/locked), task list with department, status and due time, "Why was my request routed here?" card with category correction, an Urgency card ("You said: today" / "After review: High" with a gentle explanation), Info requests with a reply box, blocker banner when blocked, "While you wait" board, check-in widget, capacity strip, "Why this rank" text, and a "Who can see my story" panel where the student can change toggles later.
+- Trust Profile with tier, history and appeals.
+DEPARTMENT STAFF
+- My Tasks board (Locked / Pending / In Progress / Waiting / Done), actions from 7.9, Emergency badge, urgency level indicator, "Triage review" action on triage tasks. Privacy: show the student's full story only if sharing[department] is true; otherwise show only the task title, urgency level and the minimum information needed. Department performance card.
+CASE OWNER (STUDENT WELL-BEING COORDINATOR)
+- Owner Dashboard: crisis cases pinned first, emergency cases pinned next, then the queue ranked by 7.6 with columns: student claim, screening level, reviewed level, rank and "why this rank". The blocking task highlighted in red, a simple dependency view (boxes with arrows showing task order and the blocker), department heat map, manual reassign/override, and handling of "Needs Review" cases.
+ADMIN
+- Templates manager (scenarios, keywords, follow-up questions, tasks, bridge resources), Resources manager, SLA settings, Appeals review, "Simulate delay" tool, and Reports: manual submissions avoided (tasks created minus cases), average time to first response, average time to resolution, escalations count, reroutes count, urgency raised/lowered counts, check-in trends, share of cases sent to manual review.
+
+=====================================================
+9. SHARED COMPONENTS
+=====================================================
+Sidebar, TopBar, StatCard with sparkline, LineChartCard, BarChartCard, DonutCard, ColorBarList, NotificationPanel, ActivityFeed, ContactList, Timeline, TaskCard, PriorityBadge, EmergencyBadge, UrgencyCard, QuestionStepper, ConsentPanel, CrisisPanel, BridgeBoard, CheckInWidget, CapacityStrip, DependencyView, QueueTable, TemplateEditor.
+
+=====================================================
+10. API (REST, prefix /api, JWT protected, role-checked)
+=====================================================
+- POST /auth/login, GET /auth/me
+- POST /cases/preview (returns matched keywords and follow-up questions for the detected category), POST /cases (runs all rules: category, crisis check, tasks, owner, screening, urgency, priority, sharing, notifications, activity, bridge), GET /cases (role filtered), GET /cases/:id, PATCH /cases/:id/category, PATCH /cases/:id/sharing
+- GET /tasks/mine; PATCH /tasks/:id/start, /complete, /request-info, /reply, /wrong-department, /not-actionable, /triage-review; POST /tasks/:id/simulate-delay
+- POST /cases/:id/checkins, GET /cases/:id/checkins
+- GET /queue (owner/admin, ordered with rank reasons), GET /capacity
+- GET /notifications, PATCH /notifications/:id/read, GET /activities?case=
+- GET /trust/me, POST /appeals, GET /appeals, PATCH /appeals/:id
+- GET/POST/PUT /templates, GET/POST/PUT /resources
+- GET /reports/summary, GET /reports/charts (by month, category, status, department)
+Frontend polls notifications every 10 seconds (no websockets).
+
+=====================================================
+11. PROJECT STRUCTURE
+=====================================================
+/server: index.js, config, models, routes, controllers, rules/ (categoryRules.js, crisisRules.js, urgencyRules.js, priorityRules.js, escalationRules.js, trustRules.js, bridgeRules.js, capacityRules.js), jobs/slaChecker.js, seed.js, .env.example
+/client: src/components, src/pages, src/context (auth, theme), src/api, src/styles
+
+=====================================================
+12. SEED DATA (npm run seed)
+=====================================================
+- The demo users above, four templates (emotional well-being, physical health, housing and basic needs, safety and harassment) with follow-up questions and bridge resources, and about 12 sample resources.
+- About 15 past resolved cases spread over several months so the charts look full.
+- A few open cases in different states (one blocked, one waiting for student, one emergency).
+
+=====================================================
+13. DEMO FLOW THAT MUST WORK END TO END
+=====================================================
+A. One concern, three offices (emotional well-being)
+1. Log in as Ravi, submit "I'm very stressed about exams, I can't sleep and I'm falling behind."
+2. Answer follow-up questions, then choose who sees his full story.
+3. ONE case and 3 tasks are created (Counseling, Academic Advising, Wellness Coaching); the last two are Locked.
+4. Counseling staff complete the triage review: Academic Advising and Wellness Coaching unlock and the student timeline updates.
+5. Click "Simulate delay" on the Academic Advising task if it has dependants (or on the counseling task before completion): it becomes the blocker, the case turns Blocked, only that task is escalated.
+6. Academic Advising requests a document: SLA pauses. Student replies: SLA resumes.
+7. Complete all tasks: the case resolves, the student gets trust points and a notification.
+
+B. Fair urgency (two students, same words)
+1. Ravi and Meena both pick "Today". Both appear Unreviewed and capped at High.
+2. Meena's answers show 3 weeks, sleep and studies affected, exam tomorrow: higher screening level. Ravi's show a few days with no impact.
+3. Staff triage review: Meena is raised to Emergency, Ravi is lowered to Medium.
+4. Meena jumps to the top with a short SLA. Ravi gets a kind notification, the "While you wait" board and a check-in, and keeps moving up by waiting time. The owner Queue shows both ranks with "why this rank".
+
+C. Crisis lane
+1. Submit a message containing "I want to hurt myself". The crisis panel appears instantly, a critical case is created, the owner and counseling are notified. No score or wait time is shown.
+
+D. Basic needs emergency
+1. A student answers "No" to "safe place to sleep tonight". The case becomes Emergency through the hard safety trigger, with Residence Life and Student Affairs notified immediately.
+
+E. Worsening check-in
+1. Run a check-in with a rating of 2 after an earlier 4. Urgency rises one level, the owner is notified and the student moves up.
+
+F. New scenario without code
+1. As Admin, add a template "Food insecurity" with keywords, questions, tasks and resources. Submit a matching request to show it works with no code change.
+
+=====================================================
+14. QUALITY REQUIREMENTS
+=====================================================
+- Clean, well-commented code, especially in rules/, because the logic will be explained live.
+- Input validation, role-based route protection, per-department privacy checks, no secrets in code.
+- README with setup steps (install, env, seed, run client and server).
+- Loading and empty states; polished UI consistent with the screenshot.
+- DEMO_MODE env flag for short SLAs, role switcher and simulate-delay.
